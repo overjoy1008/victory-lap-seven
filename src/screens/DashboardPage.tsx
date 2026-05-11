@@ -2,22 +2,20 @@
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../components/ui/Logo';
-import { EmblaRail } from '../components/ui/EmblaRail';
-import { KnowledgeTreeGroup, type KnowledgeTreeNode } from '../components/ui/KnowledgeTreeGroup';
+import type { KnowledgeTreeNode } from '../components/ui/KnowledgeTreeGroup';
 import { 
   User, 
   Zap, 
   AlertCircle, 
   ChevronRight,
-  Activity,
-  Terminal,
   Plus,
   Trophy
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { containsHangul } from '../lib/containsHangul';
-import { Tag } from '../components/ui/Tag';
-import { ASSIGNMENT_CATEGORIES, NEWS_CATEGORIES, RECRUIT_CATEGORIES } from '../lib/categories';
+import { AssignmentsSection } from './sections/AssignmentsSection';
+import { NewsSection } from './sections/NewsSection';
+import { PointerSection } from './sections/PointerSection';
+import { RecruitSection } from './sections/RecruitSection';
 
 const DashboardCard = ({ 
   title, 
@@ -453,337 +451,27 @@ export const DashboardPage = () => {
 
       <div className="flex justify-center">
       <div className="flex w-full max-w-7xl flex-col gap-24">
-      {/* NEWS SECTION */}
-      <section className="flex w-full flex-col gap-8">
-        <div className="flex items-baseline gap-4">
-          <h2 className="heavy-header text-3xl sm:text-6xl text-vls-white tracking-tighter">NEWS</h2>
-          <div className="h-px flex-1 bg-vls-white/10" />
-        </div>
-
-        {/* Categories */}
-        <div className="flex flex-wrap gap-2 sm:gap-4 font-kr text-xs sm:text-sm tracking-tight font-medium">
-          {NEWS_CATEGORIES.map((cat) => (
-            <Tag
-              key={cat}
-              size="lg"
-              onClick={() => setSelectedCategory(cat)}
-              active={selectedCategory === cat}
-            >
-              {cat}
-            </Tag>
-          ))}
-        </div>
-
-        {/* News Cards - Draggable Horizontal Scroll */}
-        <EmblaRail className="gap-6 pb-8" slideClassName="basis-auto" fullBleed>
-          {news.map((item, i) => (
-            <Link
-              to={`/news/${i+100}`}
-              state={{ item }}
-              key={`${item.title}-${i}`}
-              draggable={false}
-              onDragStart={preventNativeDrag}
-              className="block"
-            >
-              <motion.div 
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1 }}
-                className="w-[240px] sm:w-[300px] aspect-[3/4.5] bg-vls-gray border border-vls-white/10 overflow-hidden group/card hover:border-vls-red/50 transition-colors h-full"
-              >
-                <div className="h-[35%] overflow-hidden relative">
-                  <img 
-                    src={item.thumbnail} 
-                    alt={item.title} 
-                    draggable={false}
-                    onDragStart={preventNativeDrag}
-                    className="w-full h-full object-cover group-hover/card:scale-110 transition-all duration-700"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-vls-gray to-transparent" />
-                </div>
-                <div className="p-5 flex h-[65%] flex-col justify-between">
-                  <div className="flex flex-col gap-3">
-                    <div className="font-mono text-xs text-vls-white/60 tracking-widest uppercase">
-                      {item.timestamp}
-                    </div>
-                    <h4 className={cn(
-                      "font-display text-base sm:text-lg leading-tight tracking-tight line-clamp-2 group-hover/card:text-vls-red transition-colors",
-                      containsHangul(item.title) && "display-ko-fallback"
-                    )}>
-                      {item.title}
-                    </h4>
-                    <div className="flex">
-                      <Tag as="span" size="sm">{item.tag}</Tag>
-                    </div>
-                    <p className="font-sans text-xs text-vls-white/60 leading-relaxed line-clamp-3">
-                      {item.summary}
-                    </p>
-                  </div>
-                  <div className="pt-4 flex justify-end">
-                    <div className="w-8 h-px bg-vls-white/20 transition-all group-hover/card:w-12 group-hover/card:bg-vls-red" />
-                  </div>
-                </div>
-              </motion.div>
-            </Link>
-          ))}
-        </EmblaRail>
-      </section>
-
-      {/* RECRUIT SECTION */}
-      <section className="flex w-full flex-col gap-8">
-        <div className="flex items-baseline gap-4">
-          <h2 className="heavy-header text-3xl sm:text-6xl text-vls-white tracking-tighter">RECRUIT</h2>
-          <div className="h-px flex-1 bg-vls-white/10" />
-        </div>
-
-        {/* Categories */}
-        <div className="flex flex-wrap gap-2 sm:gap-4 font-kr text-xs sm:text-sm tracking-tight font-medium">
-          {RECRUIT_CATEGORIES.map((cat) => (
-            <Tag
-              key={cat}
-              size="lg"
-              onClick={() => setSelectedRecruitCategory(cat)}
-              active={selectedRecruitCategory === cat}
-            >
-              {cat}
-            </Tag>
-          ))}
-        </div>
-
-        {/* Recruit Cards - 2 Row Draggable Horizontal Scroll */}
-        <EmblaRail className="gap-6 pb-8" slideClassName="basis-auto" fullBleed>
-          {recruitColumns.map((column, columnIndex) => (
-            <div key={columnIndex} className="flex w-[300px] sm:w-[400px] flex-col gap-6">
-              {column.map((item, itemIndex) => (
-                  <Link
-                    to={`/recruit/${columnIndex * 2 + itemIndex + 100}`}
-                    key={`${item.company}-${columnIndex}-${itemIndex}`}
-                    draggable={false}
-                    onDragStart={preventNativeDrag}
-                    className="block"
-                  >
-                    <motion.div 
-                      initial={{ opacity: 0, x: 50 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: (columnIndex * 2 + itemIndex) * 0.05 }}
-                      className="aspect-[3/1] bg-vls-gray border border-vls-white/10 p-5 flex flex-col justify-between group/recruit hover:border-vls-red/50 transition-colors relative"
-                    >
-                        {/* Top Dates & Timeline */}
-                        <div className="space-y-3">
-                          <div className="flex justify-between font-kr text-[10px] sm:text-xs text-vls-white/40 tracking-tight">
-                            <span>{item.startDate}</span>
-                            <span>{item.endDate}</span>
-                          </div>
-                          <div className="relative h-7 w-full">
-                            <div className="absolute left-0 right-0 top-0 h-px bg-vls-white/10" />
-                            <div
-                              className="absolute top-0 z-10 flex -translate-x-1/2 flex-col items-center"
-                              style={{ left: `${item.progress}%` }}
-                            >
-                              <div className="h-2 w-2 -translate-y-1/2 rounded-full bg-vls-red shadow-[0_0_10px_rgba(204,0,0,0.8)]" />
-                              <div className="pt-0.5 font-kr text-[10px] sm:text-xs font-bold text-vls-red tracking-tight leading-none">
-                                {item.dDay}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Bottom Info */}
-                        <div className="flex justify-between items-end">
-                          <div className="flex flex-col gap-1">
-                            <div className={cn(
-                              "font-display text-lg tracking-tight text-vls-white group-hover/recruit:text-vls-red transition-colors",
-                              containsHangul(item.company) && "display-ko-fallback"
-                            )}>
-                              {item.company}
-                            </div>
-                            <div className="font-kr text-xs sm:text-sm text-vls-white/40">
-                              {item.position}
-                            </div>
-                          </div>
-                          <button className="bg-vls-red text-white font-kr text-[10px] sm:text-xs px-4 py-1.5 flex items-center gap-1 whitespace-nowrap hover:bg-white hover:text-vls-red transition-all font-bold">
-                            지원하기<ChevronRight size={12} />
-                          </button>
-                        </div>
-                    </motion.div>
-                  </Link>
-              ))}
-            </div>
-          ))}
-        </EmblaRail>
-      </section>
-
-      <div className="flex flex-col gap-24 pt-8">
-      {/* *POINTER SECTION */}
-      <section className="flex w-full flex-col gap-12 pb-16">
-        <div className="flex items-baseline gap-4">
-          <h2 className="heavy-header text-4xl sm:text-6xl text-vls-white tracking-tighter">*POINTER</h2>
-          <div className="h-px flex-1 bg-vls-white/10" />
-        </div>
-
-        {/* Core Objective */}
-        <div className="flex justify-start">
-          <Link to="/pointer/overjoy">
-            <motion.div 
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              className="border-2 border-vls-red bg-vls-black px-8 py-6 relative group overflow-hidden w-full lg:max-w-4xl"
-            >
-              <div className="absolute -top-2 -left-2 w-4 h-4 bg-vls-red" />
-              <div className="absolute -bottom-2 -right-2 w-4 h-4 bg-vls-red" />
-              
-              <div className="relative z-10 flex flex-col items-center text-center gap-3">
-                <div className="font-serif text-xl sm:text-2xl text-vls-white italic tracking-tight leading-tight max-w-md lg:max-w-3xl">
-                  "수학, 물리학, 컴퓨터공학 이론을 시각화 및 게임화하는 아티스트"
-                </div>
-                <div className="h-px w-12 bg-vls-red/50" />
-                <div className="font-display text-sm sm:text-base text-vls-red tracking-tighter uppercase">
-                  Interactive Theory Visualization
-                </div>
-              </div>
-
-              {/* Decorative background grid */}
-              <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
-                <div className="grid grid-cols-6 h-full">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="border-r border-vls-white h-full" />
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </Link>
-        </div>
-
-        {/* Tree Structure - Horizontal Scroll Style */}
-        <EmblaRail className="gap-0 pb-8" slideClassName="basis-auto" fullBleed>
-          {pointerNodes.map((node, i) => (
-            <KnowledgeTreeGroup key={i} node={node} className="pl-4 pr-12" />
-          ))}
-        </EmblaRail>
-
-        {/* SIMILAR MINDS SECTION */}
-        <div className="flex flex-col gap-6 pt-2">
-          <div className="flex items-center gap-3">
-            <div className="w-1 h-4 bg-vls-red" />
-            <h3 className="font-display text-sm tracking-widest text-vls-white/60 uppercase">SIMILAR MINDS</h3>
-          </div>
-          
-          <EmblaRail className="gap-4 pb-8" slideClassName="basis-auto" overlayWidthClassName="w-24 sm:w-28" fullBleed>
-              {[
-                { name: "Alex Chen", id: "alex-chen", goal: "Generative Art & Shader Programming", img: "https://picsum.photos/seed/alex/100/100" },
-                { name: "Sarah Kim", id: "sarah-kim", goal: "Interactive Physics for WebGL", img: "https://picsum.photos/seed/sarah/100/100" },
-                { name: "David Wu", id: "david-wu", goal: "Mathematical Visualization in VR", img: "https://picsum.photos/seed/david/100/100" },
-                { name: "Elena Rossi", id: "elena-rossi", goal: "Game Engine Architecture & C++", img: "https://picsum.photos/seed/elena/100/100" }
-              ].map((user, i) => (
-                <Link
-                  to={`/pointer/${user.id}`}
-                  key={i}
-                  draggable={false}
-                  onDragStart={preventNativeDrag}
-                  className="block"
-                >
-                  <div className="w-80 bg-vls-gray border border-vls-white/5 p-4 flex items-center gap-4 hover:border-vls-red/30 transition-colors group/mind h-full">
-                    <img src={user.img} alt={user.name} draggable={false} onDragStart={preventNativeDrag} className="w-12 h-12 rounded-full border border-vls-white/10" referrerPolicy="no-referrer" />
-                    <div className="flex-1 flex flex-col gap-1 overflow-hidden">
-                      <div className={cn(
-                        "font-display text-xs text-vls-white tracking-tight",
-                        containsHangul(user.name) && "display-ko-fallback"
-                      )}>{user.name}</div>
-                      <div className="font-kr text-xs text-vls-white/60">{user.goal}</div>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-          </EmblaRail>
-        </div>
-      </section>
-
-      {/* ASSIGNMENTS SECTION */}
-      <section className="flex w-full flex-col gap-8">
-        <div className="flex items-baseline gap-4">
-          <h2 className="heavy-header text-4xl sm:text-6xl text-vls-white tracking-tighter">ASSIGNMENTS</h2>
-          <div className="h-px flex-1 bg-vls-white/10" />
-        </div>
-
-        {/* Categories */}
-        <div className="flex flex-wrap gap-2 sm:gap-4 font-kr text-xs sm:text-sm tracking-tight font-medium">
-          {ASSIGNMENT_CATEGORIES.map((cat) => (
-            <Tag
-              key={cat}
-              size="lg"
-              onClick={() => setSelectedAssignmentCategory(cat)}
-              active={selectedAssignmentCategory === cat}
-            >
-              {cat}
-            </Tag>
-          ))}
-        </div>
-
-        {/* Assignment Cards - Draggable Horizontal Scroll */}
-        <EmblaRail className="gap-6 pb-8" slideClassName="basis-auto" fullBleed>
-            {assignments.map((item, i) => (
-              <Link
-                to={`/assignment/${i+100}`}
-                key={`${item.title}-${i}`}
-                draggable={false}
-                onDragStart={preventNativeDrag}
-                className="block"
-              >
-                <motion.div 
-                  initial={{ opacity: 0, x: 50 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="w-[280px] sm:w-[340px] bg-vls-gray border border-vls-white/10 p-5 flex flex-col justify-between group/assignment hover:border-vls-red/50 transition-colors relative h-full"
-                >
-                  <div className="flex flex-col gap-4">
-                    {/* Header: Subject & Title */}
-                    <div className="flex items-start gap-3">
-                      <Tag as="span" size="sm" className="flex-shrink-0">{item.subject}</Tag>
-                      <h4 className={cn(
-                        "font-display text-sm sm:text-base leading-tight tracking-tight text-vls-white group-hover/assignment:text-vls-red transition-colors",
-                        containsHangul(item.title) && "display-ko-fallback"
-                      )}>
-                        {item.title}
-                      </h4>
-                    </div>
-
-                    {/* D-Day */}
-                    <div className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-vls-red animate-pulse" />
-                      <span className="font-kr text-xs font-bold text-vls-red tracking-tight">
-                        {item.dDay}
-                      </span>
-                    </div>
-
-                    {/* Details */}
-                    <div className="flex flex-col gap-3">
-                      <div className="flex flex-col gap-1">
-                        <div className="font-mono text-xs text-vls-white/60 tracking-widest uppercase">DETAIL</div>
-                        <p className="font-kr text-xs text-vls-white/70 leading-relaxed line-clamp-2">
-                          {item.detail}
-                        </p>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <div className="font-mono text-xs text-vls-white/60 tracking-widest uppercase">SUBMISSION</div>
-                        <p className="font-kr text-xs text-vls-white/70 leading-relaxed line-clamp-2">
-                          {item.submission}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Decorative element */}
-                  <div className="pt-4 flex justify-between items-center">
-                    <div className="font-mono text-[10px] text-vls-white/50 tracking-tighter">VLS_ASSIGNMENT_ID: {i+100}</div>
-                    <div className="w-8 h-px bg-vls-white/10 group-hover/assignment:w-12 group-hover/assignment:bg-vls-red transition-all" />
-                  </div>
-                </motion.div>
-              </Link>
-            ))}
-        </EmblaRail>
-      </section>
+      <div className="order-1 flex flex-col gap-24 pt-8">
+        <PointerSection pointerNodes={pointerNodes} preventNativeDrag={preventNativeDrag} />
+        <AssignmentsSection
+          assignments={assignments}
+          selectedAssignmentCategory={selectedAssignmentCategory}
+          setSelectedAssignmentCategory={setSelectedAssignmentCategory}
+          preventNativeDrag={preventNativeDrag}
+        />
       </div>
+      <NewsSection
+        news={news}
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        preventNativeDrag={preventNativeDrag}
+      />
+      <RecruitSection
+        recruitColumns={recruitColumns}
+        selectedRecruitCategory={selectedRecruitCategory}
+        setSelectedRecruitCategory={setSelectedRecruitCategory}
+        preventNativeDrag={preventNativeDrag}
+      />
       </div>
       </div>
 
