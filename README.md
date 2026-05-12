@@ -1,4 +1,4 @@
-# Victory Lap Seven
+# Victory Lap VII
 
 `Next.js + Tailwind CSS + Motion` 기반의 퍼포먼스형 생산성 대시보드 프로젝트입니다.
 
@@ -57,7 +57,7 @@
 
 ### 7. Visual Consistency
 
-- `Victory Lap Seven`의 하이 콘트라스트 블랙/레드 무드를 유지합니다.
+- `Victory Lap VII`의 하이 콘트라스트 블랙/레드 무드를 유지합니다.
 - 글리치, 그레인, 모노 데이터 텍스트 같은 현재 연출은 그대로 둡니다.
 - 기능 전환보다 기존 감도와 화면 체험을 손상시키지 않는 것이 우선입니다.
 

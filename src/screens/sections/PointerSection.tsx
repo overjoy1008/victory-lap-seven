@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { EmblaRail } from '../../components/ui/EmblaRail';
 import { KnowledgeTreeGroup, type KnowledgeTreeNode } from '../../components/ui/KnowledgeTreeGroup';
 import { containsHangul } from '../../lib/containsHangul';
+import { similarPointerProfiles } from '../../lib/pointerProfiles';
 import { cn } from '../../lib/utils';
 
 type PointerSectionProps = {
@@ -53,12 +54,12 @@ export const PointerSection = ({
       </Link>
     </div>
 
-    {/* Tree Structure - Horizontal Scroll Style */}
-    <EmblaRail className="gap-0 pb-8" slideClassName="basis-auto" fullBleed>
+    {/* Tree Structure */}
+    <div className="grid w-full max-w-5xl grid-cols-1 gap-3">
       {pointerNodes.map((node, i) => (
-        <KnowledgeTreeGroup key={i} node={node} className="pl-4 pr-12" />
+        <KnowledgeTreeGroup key={i} node={node} />
       ))}
-    </EmblaRail>
+    </div>
 
     {/* SIMILAR MINDS SECTION */}
     <div className="flex flex-col gap-6 pt-2">
@@ -68,12 +69,7 @@ export const PointerSection = ({
       </div>
       
       <EmblaRail className="gap-4 pb-8" slideClassName="basis-auto" overlayWidthClassName="w-24 sm:w-28" fullBleed>
-          {[
-            { name: "Alex Chen", id: "alex-chen", goal: "Generative Art & Shader Programming", img: "https://picsum.photos/seed/alex/100/100" },
-            { name: "Sarah Kim", id: "sarah-kim", goal: "Interactive Physics for WebGL", img: "https://picsum.photos/seed/sarah/100/100" },
-            { name: "David Wu", id: "david-wu", goal: "Mathematical Visualization in VR", img: "https://picsum.photos/seed/david/100/100" },
-            { name: "Elena Rossi", id: "elena-rossi", goal: "Game Engine Architecture & C++", img: "https://picsum.photos/seed/elena/100/100" }
-          ].map((user, i) => (
+          {similarPointerProfiles.map((user, i) => (
             <Link
               to={`/pointer/${user.id}`}
               key={i}

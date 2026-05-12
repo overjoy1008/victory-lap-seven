@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Victory Lap Seven",
+  title: "Victory Lap VII",
   description: "A gritty live-session productivity dashboard built with Next.js.",
 };
 

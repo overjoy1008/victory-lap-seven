@@ -8,12 +8,14 @@ import { DetailTitleHeader } from '../components/ui/DetailTitleHeader';
 import { cn } from '../lib/utils';
 import { containsHangul } from '../lib/containsHangul';
 import { Tag } from '../components/ui/Tag';
+import { getAssignmentById } from '../lib/pointerProfiles';
 
 export const AssignmentPage = () => {
   const { assignmentId } = useParams();
   const [isDragging, setIsDragging] = React.useState(false);
   const [file, setFile] = React.useState<File | null>(null);
-  const assignmentTitle = 'Ray Tracing Implementation';
+  const assignment = getAssignmentById(assignmentId);
+  const assignmentTitle = assignment.title;
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -45,10 +47,10 @@ export const AssignmentPage = () => {
             />
           
           <div className="flex items-center gap-4">
-            <Tag as="span" size="lg">GRAPHICS</Tag>
+            <Tag as="span" size="lg">{assignment.subject}</Tag>
             <div className="flex items-center gap-2 font-kr text-sm font-bold text-vls-red">
               <AlertCircle size={18} />
-              <span>D-5 (Due: 2026.04.18 23:59)</span>
+              <span>{assignment.dDay} (Due: {assignment.due})</span>
             </div>
           </div>
         </header>
@@ -60,21 +62,17 @@ export const AssignmentPage = () => {
             <section className="space-y-4">
               <h3 className="font-mono text-sm text-vls-white/60 tracking-[0.3em] uppercase">Assignment Detail</h3>
               <p className="font-kr text-sm sm:text-base text-vls-white/80 leading-relaxed">
-                Implement a basic Whitted-style ray tracer with reflection and refraction. 
-                Your implementation should support spheres and triangles, and include a simple Phong lighting model.
-                The final output should be rendered at 1080p resolution.
+                {assignment.detail}
+              </p>
+              <p className="font-mono text-xs text-vls-red/80 tracking-widest uppercase">
+                Submission: {assignment.submission}
               </p>
             </section>
 
             <section className="space-y-4">
               <h3 className="font-mono text-sm text-vls-white/60 tracking-[0.3em] uppercase">Submission Requirements</h3>
               <ul className="space-y-3">
-                {[
-                  "Complete source code in C++ (standard library only)",
-                  "4 rendered images showcasing different materials",
-                  "A brief technical report (PDF)",
-                  "README file with build instructions"
-                ].map((req, i) => (
+                {assignment.requirements.map((req, i) => (
                   <li key={i} className="flex items-start gap-3 font-kr text-sm text-vls-white/70">
                     <div className="flex flex-col gap-2 pt-0.5">
                       <div className="w-1 h-1 rounded-full bg-vls-red" />

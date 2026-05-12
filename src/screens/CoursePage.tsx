@@ -8,25 +8,14 @@ import { DetailTitleHeader } from '../components/ui/DetailTitleHeader';
 import { cn } from '../lib/utils';
 import { containsHangul } from '../lib/containsHangul';
 import { Tag } from '../components/ui/Tag';
+import { courseCatalog, getAssignmentsForCourse } from '../lib/pointerProfiles';
 
 export const CoursePage = () => {
   const { courseId } = useParams();
-  const [assignments, setAssignments] = React.useState<any[]>([]);
-  const courseTitle = courseId?.replace(/-/g, ' ') ?? '';
-
-  React.useEffect(() => {
-    const fetchAssignments = async () => {
-      try {
-        // In a real app, we'd fetch by courseId. For now, we use the existing API.
-        const response = await fetch(`/api/assignments?category=All`);
-        const data = await response.json();
-        setAssignments(data);
-      } catch (error) {
-        console.error("Fetch error:", error);
-      }
-    };
-    fetchAssignments();
-  }, [courseId]);
+  const resolvedCourseId = courseId ?? '';
+  const course = courseCatalog[resolvedCourseId];
+  const assignments = React.useMemo(() => getAssignmentsForCourse(resolvedCourseId), [resolvedCourseId]);
+  const courseTitle = course?.title ?? courseId?.replace(/-/g, ' ') ?? '';
 
   return (
     <div className="min-h-screen bg-vls-black text-vls-white font-sans selection:bg-vls-red selection:text-white p-6 sm:p-12">
@@ -51,17 +40,22 @@ export const CoursePage = () => {
           <div className="flex flex-wrap gap-6 font-mono text-xs text-vls-white/60 tracking-widest uppercase">
             <div className="flex items-center gap-2">
               <Calendar size={16} className="text-vls-red" />
-              <span>Spring Semester 2026</span>
+              <span>{course?.semester ?? 'Pointer Archive'}</span>
             </div>
             <div className="flex items-center gap-2">
               <Clock size={16} className="text-vls-red" />
-              <span>Mon/Wed 14:00 - 15:30</span>
+              <span>{course?.schedule ?? 'Self-paced'}</span>
             </div>
             <div className="flex items-center gap-2">
               <BookOpen size={16} className="text-vls-red" />
-              <span>3 Credits</span>
+              <span>{course?.credits ?? 3} Credits</span>
             </div>
           </div>
+          {course && (
+            <p className="max-w-3xl font-kr text-sm text-vls-white/60 leading-relaxed">
+              {course.owner}의 {course.subject} 경로 중 <span className="text-vls-white">{course.title}</span> 단계입니다. {course.description}
+            </p>
+          )}
         </header>
 
         {/* Assignments List */}
@@ -73,7 +67,7 @@ export const CoursePage = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {assignments.map((item, i) => (
-              <Link to={`/assignment/${i + 100}`} key={i}>
+              <Link to={`/assignment/${item.id}`} key={item.id}>
                 <motion.div 
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
