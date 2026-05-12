@@ -3,23 +3,140 @@ import { AuthLayout } from '../components/ui/AuthLayout';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Link, useNavigate } from 'react-router-dom';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { getFirebaseAuth } from '../lib/firebase/client';
+import { Eye, EyeOff } from 'lucide-react';
+
+const REGISTER_DRAFT_KEY = 'vls-register-draft';
+
+type RegisterDraft = {
+  fullName: string;
+  handle: string;
+  email: string;
+  idChecked: boolean;
+  idMessage: string;
+  verificationSent: boolean;
+};
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
-  const [displayName, setDisplayName] = React.useState('');
+  const [fullName, setFullName] = React.useState('');
   const [handle, setHandle] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [idChecked, setIdChecked] = React.useState(false);
+  const [idMessage, setIdMessage] = React.useState('');
+  const [emailMessage, setEmailMessage] = React.useState('');
+  const [emailVerified, setEmailVerified] = React.useState(false);
   const [verificationSent, setVerificationSent] = React.useState(false);
+  const [showVerificationPopup, setShowVerificationPopup] = React.useState(false);
   const [status, setStatus] = React.useState('');
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState<'id' | 'email' | 'submit' | null>(null);
 
   const normalizedHandle = handle.trim().toLowerCase();
+  const passwordLongEnough = password.length >= 6;
+  const passwordsMatch = passwordLongEnough && password === confirmPassword;
+  const canInitialize =
+    Boolean(fullName.trim()) &&
+    idChecked &&
+    emailVerified &&
+    passwordsMatch &&
+    loading === null;
+
+  const saveRegisterDraft = React.useCallback((draft?: Partial<RegisterDraft>) => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const nextDraft: RegisterDraft = {
+      fullName,
+      handle,
+      email,
+      idChecked,
+      idMessage,
+      verificationSent,
+      ...draft,
+    };
+
+    window.sessionStorage.setItem(REGISTER_DRAFT_KEY, JSON.stringify(nextDraft));
+  }, [email, fullName, handle, idChecked, idMessage, verificationSent]);
+
+  const refreshEmailVerification = React.useCallback(async () => {
+    if (!email) {
+      return false;
+    }
+
+    const response = await fetch('/api/auth/check-email-verification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+
+    if (!response.ok) {
+      return false;
+    }
+
+    const data = await response.json();
+    const verified = Boolean(data.verified);
+    setEmailVerified(verified);
+
+    if (verified) {
+      setEmailMessage('Email verified.');
+      setVerificationSent(true);
+    }
+
+    return verified;
+  }, [email]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const savedDraft = window.sessionStorage.getItem(REGISTER_DRAFT_KEY);
+
+    if (!savedDraft) {
+      return;
+    }
+
+    try {
+      const draft = JSON.parse(savedDraft) as Partial<RegisterDraft>;
+
+      setFullName(draft.fullName || '');
+      setHandle(draft.handle || '');
+      setEmail(draft.email || '');
+      setIdChecked(Boolean(draft.idChecked));
+      setIdMessage(draft.idMessage || '');
+      setVerificationSent(Boolean(draft.verificationSent));
+    } catch {
+      window.sessionStorage.removeItem(REGISTER_DRAFT_KEY);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!verificationSent || emailVerified) {
+      return undefined;
+    }
+
+    const intervalId = window.setInterval(() => {
+      void refreshEmailVerification();
+    }, 4000);
+
+    const handleFocus = () => {
+      void refreshEmailVerification();
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [emailVerified, refreshEmailVerification, verificationSent]);
 
   const readErrorMessage = async (response: Response, fallback: string) => {
     try {
@@ -30,9 +147,12 @@ export const RegisterPage = () => {
     }
   };
 
-  const handleCheckId = async () => {
+  const handleCheckId = async (event?: React.MouseEvent<HTMLButtonElement>) => {
+    event?.preventDefault();
+    event?.stopPropagation();
     setError('');
     setStatus('');
+    setIdMessage('');
     setIdChecked(false);
     setLoading('id');
 
@@ -44,85 +164,69 @@ export const RegisterPage = () => {
       });
 
       if (!response.ok) {
-        throw new Error(await readErrorMessage(response, 'ID 확인에 실패했습니다.'));
+        throw new Error(await readErrorMessage(response, 'Failed to check ID.'));
       }
 
       const data = await response.json();
 
       if (!data.available) {
-        throw new Error('이미 사용 중인 ID입니다.');
+        throw new Error('This ID is already taken.');
       }
 
       setIdChecked(true);
-      setStatus('ID 사용 가능.');
+      setIdMessage(`${data.handle || normalizedHandle} is available.`);
+      saveRegisterDraft({
+        handle,
+        idChecked: true,
+        idMessage: `${data.handle || normalizedHandle} is available.`,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ID 확인에 실패했습니다.');
+      setIdMessage(err instanceof Error ? err.message : 'Failed to check ID.');
     } finally {
       setLoading(null);
     }
   };
 
-  const getOrCreateFirebaseUser = async () => {
-    const firebaseAuth = getFirebaseAuth();
-
-    if (password !== confirmPassword) {
-      throw new Error('비밀번호가 서로 다릅니다.');
-    }
-
-    if (password.length < 6) {
-      throw new Error('비밀번호는 6자 이상이어야 합니다.');
-    }
-
-    const currentUser = firebaseAuth.currentUser;
-
-    if (currentUser?.email === email) {
-      return currentUser;
-    }
-
-    try {
-      const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password);
-      await updateProfile(credential.user, { displayName });
-      return credential.user;
-    } catch (err) {
-      const code = typeof err === 'object' && err && 'code' in err ? String(err.code) : '';
-
-      if (code === 'auth/email-already-in-use') {
-        const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
-        return credential.user;
-      }
-
-      throw err;
-    }
-  };
-
-  const handleSendVerification = async () => {
+  const handleSendVerification = async (event?: React.MouseEvent<HTMLButtonElement>) => {
+    event?.preventDefault();
+    event?.stopPropagation();
     setError('');
     setStatus('');
+    setEmailMessage('');
+    setEmailVerified(false);
     setVerificationSent(false);
     setLoading('email');
 
     try {
-      if (!displayName.trim()) {
-        throw new Error('이름을 먼저 입력해주세요.');
+      if (!email.trim()) {
+        throw new Error('Enter your email address first.');
       }
-
-      const user = await getOrCreateFirebaseUser();
-      const idToken = await user.getIdToken();
 
       const response = await fetch('/api/auth/send-verification', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken, displayName }),
+        body: JSON.stringify({ email, fullName }),
       });
 
       if (!response.ok) {
-        throw new Error(await readErrorMessage(response, '인증 메일 발송에 실패했습니다.'));
+        throw new Error(await readErrorMessage(response, 'Failed to send verification email.'));
+      }
+
+      const data = await response.json();
+
+      if (data.alreadyVerified) {
+        setEmailVerified(true);
+        setEmailMessage('Email already verified.');
+        saveRegisterDraft({ email, verificationSent: true });
+        return;
       }
 
       setVerificationSent(true);
-      setStatus('인증 메일을 보냈습니다. 메일 인증 후 INITIALIZE LAP을 눌러주세요.');
+      setEmailMessage('Verification email sent. Click CONFIRM EMAIL in your inbox.');
+      saveRegisterDraft({ email, verificationSent: true });
+      setShowVerificationPopup(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '인증 메일 발송에 실패했습니다.');
+      setEmailMessage(err instanceof Error ? err.message : 'Failed to send verification email.');
     } finally {
       setLoading(null);
     }
@@ -136,36 +240,42 @@ export const RegisterPage = () => {
     setLoading('submit');
 
     try {
+      if (!canInitialize) {
+        throw new Error('Complete ID check, email verification, and password confirmation.');
+      }
+
       if (!idChecked) {
-        throw new Error('ID 중복 확인을 먼저 완료해주세요.');
+        throw new Error('Check ID availability first.');
       }
 
-      const user = await getOrCreateFirebaseUser();
-      await user.reload();
-      const firebaseAuth = getFirebaseAuth();
-
-      if (!firebaseAuth.currentUser?.emailVerified) {
-        throw new Error('이메일 인증을 먼저 완료해주세요.');
+      const verified = await refreshEmailVerification();
+      if (!verified) {
+        setEmailVerified(false);
+        throw new Error('Verify your email first.');
       }
 
-      const idToken = await firebaseAuth.currentUser.getIdToken(true);
       const response = await fetch('/api/auth/register-profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          idToken,
+          email,
+          password,
           handle: normalizedHandle,
-          displayName,
+          fullName,
         }),
       });
 
       if (!response.ok) {
-        throw new Error(await readErrorMessage(response, '계정 생성에 실패했습니다.'));
+        throw new Error(await readErrorMessage(response, 'Failed to create account.'));
       }
 
+      await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem(REGISTER_DRAFT_KEY);
+      }
       navigate('/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '계정 생성에 실패했습니다.');
+      setError(err instanceof Error ? err.message : 'Failed to create account.');
     } finally {
       setLoading(null);
     }
@@ -173,79 +283,167 @@ export const RegisterPage = () => {
 
   return (
     <AuthLayout title="REGISTER" subtitle="IDENTITY_INIT">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Input 
-          label="Full Name" 
-          type="text" 
-          placeholder="Enter your name" 
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          required 
-        />
-        
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <Input 
-              label="ID" 
-              type="text" 
-              placeholder="Choose a unique ID" 
-              value={handle}
-              onChange={(e) => {
-                setHandle(e.target.value);
-                setIdChecked(false);
-              }}
-              required 
-            />
+      {showVerificationPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-vls-black/80 px-4">
+          <div className="flex w-full max-w-sm flex-col gap-5 border border-vls-white/15 bg-vls-gray p-6 shadow-[0_0_40px_rgba(204,0,0,0.25)]">
+            <div className="flex flex-col gap-3">
+              <p className="heavy-header text-2xl tracking-tighter text-vls-white">VERIFY YOUR EMAIL</p>
+              <p className="font-mono text-xs leading-relaxed text-vls-white/65">
+                Verification email sent. Click CONFIRM EMAIL in your inbox, then return here. This page will switch to VERIFIED automatically.
+              </p>
+            </div>
+            <Button type="button" size="sm" className="w-full" onClick={() => setShowVerificationPopup(false)}>
+              CLOSE
+            </Button>
           </div>
-          <Button type="button" size="sm" variant="outline" className="h-[38px] px-3 whitespace-nowrap" onClick={handleCheckId} disabled={loading !== null}>
-            {loading === 'id' ? '...' : idChecked ? 'OK' : 'CHECK'}
-          </Button>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" autoComplete="on">
+        <Input
+          label="Full Name"
+          name="vls-display-name"
+          type="text"
+          autoComplete="section-vls-register name"
+          placeholder="Enter your name"
+          value={fullName}
+          onChange={(e) => {
+            setFullName(e.target.value);
+            saveRegisterDraft({ fullName: e.target.value });
+          }}
+          required
+        />
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-end gap-2">
+            <div className="flex-1">
+              <Input
+                label="ID"
+                name="vls-handle"
+                type="text"
+                autoComplete="section-vls-register username"
+                placeholder="Choose a unique ID"
+                value={handle}
+                onChange={(e) => {
+                  setHandle(e.target.value);
+                  setIdChecked(false);
+                  setIdMessage('');
+                  saveRegisterDraft({
+                    handle: e.target.value,
+                    idChecked: false,
+                    idMessage: '',
+                  });
+                }}
+                required
+              />
+            </div>
+            <Button type="button" size="sm" variant="outline" className="h-[38px] px-3 whitespace-nowrap" onClick={handleCheckId} disabled={loading !== null || idChecked || !normalizedHandle}>
+              {loading === 'id' ? 'CHECKING...' : idChecked ? 'CHECKED' : 'CHECK'}
+            </Button>
+          </div>
+          {idMessage && (
+            <p className={idChecked ? "font-mono text-[11px] text-vls-white/60" : "font-mono text-[11px] text-vls-red"}>
+              {idMessage}
+            </p>
+          )}
         </div>
 
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <Input 
-              label="Email Address" 
-              type="email" 
-              placeholder="Enter your email" 
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setVerificationSent(false);
-              }}
-              required 
-            />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-end gap-2">
+            <div className="flex-1">
+              <Input
+                label="Email Address"
+                name="email"
+                type="email"
+                autoComplete="section-vls-register email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setVerificationSent(false);
+                  setEmailVerified(false);
+                  setEmailMessage('');
+                  saveRegisterDraft({
+                    email: e.target.value,
+                    verificationSent: false,
+                  });
+                }}
+                required
+              />
+            </div>
+            <Button type="button" size="sm" variant="outline" className="h-[38px] px-3 whitespace-nowrap" onClick={handleSendVerification} disabled={loading !== null || emailVerified || !email}>
+              {loading === 'email' ? 'SENDING...' : emailVerified ? 'VERIFIED' : verificationSent ? 'VERIFYING...' : 'VERIFY'}
+            </Button>
           </div>
-          <Button type="button" size="sm" variant="outline" className="h-[38px] px-3 whitespace-nowrap" onClick={handleSendVerification} disabled={loading !== null}>
-            {loading === 'email' ? '...' : verificationSent ? 'SENT' : 'VERIFY'}
-          </Button>
+          {emailMessage && (
+            <p className={emailVerified ? "font-mono text-[11px] text-vls-white/60" : "font-mono text-[11px] text-vls-white/45"}>
+              {emailMessage}
+            </p>
+          )}
         </div>
 
-        <Input 
-          label="Password" 
-          type="password" 
-          placeholder="Enter password" 
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required 
-        />
-        <Input 
-          label="Check Password" 
-          type="password" 
-          placeholder="Confirm password" 
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          required 
-        />
+        <div className="flex flex-col gap-2">
+          <Input
+            label="Password"
+            name="new-password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="section-vls-register new-password"
+            placeholder="Enter password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            rightElement={
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="text-vls-white/45 transition-colors hover:text-vls-red"
+                onClick={() => setShowPassword((current) => !current)}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+            required
+          />
+          {password && (
+            <p className={passwordLongEnough ? "font-mono text-[11px] text-vls-white/60" : "font-mono text-[11px] text-vls-red"}>
+              {passwordLongEnough ? 'Password length confirmed.' : 'Password must be at least 6 characters.'}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Input
+            label="Check Password"
+            name="confirm-new-password"
+            type={showConfirmPassword ? 'text' : 'password'}
+            autoComplete="section-vls-register new-password"
+            placeholder="Confirm password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            rightElement={
+              <button
+                type="button"
+                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                className="text-vls-white/45 transition-colors hover:text-vls-red"
+                onClick={() => setShowConfirmPassword((current) => !current)}
+              >
+                {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+            required
+          />
+          {confirmPassword && (
+            <p className={passwordsMatch ? "font-mono text-[11px] text-vls-white/60" : "font-mono text-[11px] text-vls-red"}>
+              {passwordsMatch ? 'Passwords match.' : 'Both password fields must match.'}
+            </p>
+          )}
+        </div>
         {(status || error) && (
-          <div className="font-kr text-[11px] leading-relaxed">
+          <div className="font-mono text-[11px] leading-relaxed">
             {status && <p className="text-vls-white/60">{status}</p>}
             {error && <p className="text-vls-red">{error}</p>}
           </div>
         )}
         
-        <div className="pt-2">
-          <Button className="w-full" size="md" disabled={loading !== null}>
+        <div>
+          <Button className="w-full" size="md" disabled={!canInitialize}>
             {loading === 'submit' ? 'INITIALIZING...' : 'INITIALIZE LAP'}
           </Button>
         </div>
@@ -253,9 +451,9 @@ export const RegisterPage = () => {
         <div className="text-center">
           <Link 
             to="/login" 
-            className="font-kr text-xs text-vls-white hover:text-vls-red transition-colors group"
+            className="font-mono text-xs text-vls-white hover:text-vls-red transition-colors group"
           >
-            이미 계정이 있나요? <span className="underline underline-offset-4 decoration-vls-white group-hover:decoration-vls-red">로그인</span>
+            Already have an account? <span className="underline underline-offset-4 decoration-vls-white group-hover:decoration-vls-red">Log in</span>
           </Link>
         </div>
       </form>

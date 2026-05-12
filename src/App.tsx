@@ -22,7 +22,7 @@ import {
   ResponsiveContainer,
   Cell
 } from 'recharts';
-import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { UserStats, Task, Tier, calculateTier, TIER_THRESHOLDS } from './types';
 import { getCoachFeedback } from './services/aiService';
 import { cn } from './lib/utils';
@@ -37,6 +37,7 @@ import { PointerPage } from './screens/PointerPage';
 import { ProfilePage } from './screens/ProfilePage';
 import { LeaderboardPage } from './screens/LeaderboardPage';
 import { Logo } from './components/ui/Logo';
+import { AuthProvider, useAuth } from './lib/auth/AuthContext';
 
 const GRADE_DATA = [
   { month: 'JAN', grade: 'A+', score: 95 },
@@ -55,14 +56,14 @@ function LandingPage() {
       <div className="film-grain" />
       
       <main className="p-6 text-center">
-        <section className="space-y-2">
+        <section className="flex flex-col gap-4 sm:gap-8">
           <Logo size="xl" />
           
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
-            className="flex items-center gap-4 pt-2 sm:pt-4 justify-center relative z-20"
+            className="flex items-center gap-4 justify-center relative z-20"
           >
             <div className="h-px w-8 sm:w-12 bg-vls-white/20" />
             <span className="font-display text-sm sm:text-2xl text-vls-red italic tracking-widest">QUANTITATIVE_RESULTS</span>
@@ -73,7 +74,7 @@ function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7, duration: 0.8 }}
-            className="pt-8 sm:pt-12 flex flex-col items-center gap-4 sm:gap-5 relative z-30"
+            className="flex flex-col items-center gap-4 sm:gap-5 relative z-30"
           >
             <button 
               onClick={() => navigate('/register')}
@@ -84,9 +85,9 @@ function LandingPage() {
 
             <button 
               onClick={() => navigate('/login')}
-              className="font-kr text-[10px] sm:text-sm text-vls-white tracking-tight hover:text-vls-red transition-colors group"
+              className="font-mono text-[10px] sm:text-sm text-vls-white tracking-tight hover:text-vls-red transition-colors group"
             >
-              이미 계정이 있나요? <span className="underline underline-offset-4 decoration-vls-white group-hover:decoration-vls-red">로그인</span>
+              Already have an account? <span className="underline underline-offset-4 decoration-vls-white group-hover:decoration-vls-red">Log in</span>
             </button>
           </motion.div>
         </section>
@@ -95,22 +96,80 @@ function LandingPage() {
   );
 }
 
+function EmailVerifiedPage() {
+  React.useEffect(() => {
+    window.close();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-vls-black text-vls-white font-sans selection:bg-vls-red selection:text-white flex items-center justify-center p-6">
+      <div className="film-grain" />
+      <main className="relative z-10 flex max-w-sm flex-col gap-3 text-center">
+        <h1 className="heavy-header text-4xl">EMAIL VERIFIED</h1>
+        <p className="font-mono text-xs leading-relaxed text-vls-white/60">
+          This tab can be closed. Return to the signup page to continue.
+        </p>
+      </main>
+    </div>
+  );
+}
+
+function LoadingRoute() {
+  return (
+    <div className="min-h-screen bg-vls-black text-vls-white font-sans flex items-center justify-center">
+      <span className="font-display text-sm tracking-[0.2em] uppercase text-vls-red">Loading Session</span>
+    </div>
+  );
+}
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { loading, user, profile } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <LoadingRoute />;
+  }
+
+  if (!user || !profile) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  return <>{children}</>;
+}
+
+function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { loading, user, profile } = useAuth();
+
+  if (loading) {
+    return <LoadingRoute />;
+  }
+
+  if (user && profile) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/course/:courseId" element={<CoursePage />} />
-        <Route path="/assignment/:assignmentId" element={<AssignmentPage />} />
-        <Route path="/news/:newsId" element={<NewsPage />} />
-        <Route path="/recruit/:recruitId" element={<RecruitPage />} />
-        <Route path="/pointer/:userId" element={<PointerPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/leaderboard" element={<LeaderboardPage />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
+          <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+          <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
+          <Route path="/auth/verified" element={<EmailVerifiedPage />} />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+          <Route path="/course/:courseId" element={<ProtectedRoute><CoursePage /></ProtectedRoute>} />
+          <Route path="/assignment/:assignmentId" element={<ProtectedRoute><AssignmentPage /></ProtectedRoute>} />
+          <Route path="/news/:newsId" element={<ProtectedRoute><NewsPage /></ProtectedRoute>} />
+          <Route path="/recruit/:recruitId" element={<ProtectedRoute><RecruitPage /></ProtectedRoute>} />
+          <Route path="/pointer/:userId" element={<ProtectedRoute><PointerPage /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/leaderboard" element={<ProtectedRoute><LeaderboardPage /></ProtectedRoute>} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

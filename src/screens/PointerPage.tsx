@@ -5,10 +5,21 @@ import { BackToDashboardLink } from '../components/ui/BackToDashboardLink';
 import { DetailTitleHeader } from '../components/ui/DetailTitleHeader';
 import { KnowledgeTreeGroup } from '../components/ui/KnowledgeTreeGroup';
 import { pointerProfiles } from '../lib/pointerProfiles';
+import { useAuth } from '../lib/auth/AuthContext';
 
 export const PointerPage = () => {
   const { userId } = useParams();
-  const user = pointerProfiles[userId || ""] || pointerProfiles["steve-jobs"];
+  const { profile } = useAuth();
+  const isOwnPointer = Boolean(profile && userId && [profile.handle, profile.uid].includes(userId));
+  const fallbackUser = pointerProfiles[userId || ""] || pointerProfiles["steve-jobs"];
+  const user = isOwnPointer
+    ? {
+        ...fallbackUser,
+        name: profile?.fullName || profile?.handle || "Runner",
+        rank: profile?.tier || "Bronze",
+        streak: profile?.streak || 0,
+      }
+    : fallbackUser;
 
   return (
     <div className="min-h-screen bg-vls-black text-vls-white font-sans selection:bg-vls-red selection:text-white p-6 sm:p-12">
@@ -19,13 +30,13 @@ export const PointerPage = () => {
           <BackToDashboardLink />
         </nav>
 
-        <main className="space-y-24">
+        <main className="flex flex-col gap-24">
         {/* User Profile Header */}
         <section className="flex flex-col md:flex-row items-center gap-8">
           <div className="w-32 h-32 bg-vls-gray border border-vls-white/10 overflow-hidden">
             <img src={user.img} alt={user.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
           </div>
-          <div className="space-y-4 text-center md:text-left">
+          <div className="flex flex-col gap-4 text-center md:text-left">
             <DetailTitleHeader
               title={`${user.name}'S POINTER`}
               size="lg"
@@ -46,7 +57,7 @@ export const PointerPage = () => {
         </section>
 
         {/* Goal Box */}
-        <section className="space-y-8 flex flex-col items-center md:items-start">
+        <section className="flex flex-col items-center gap-8 md:items-start">
           <div className="flex items-center gap-3 w-full">
             <div className="w-1 h-4 bg-vls-red" />
             <h3 className="font-display text-sm tracking-widest text-vls-white/60 uppercase">CURRENT GOAL</h3>
@@ -69,7 +80,7 @@ export const PointerPage = () => {
         </section>
 
         {/* Tree Structure */}
-        <section className="space-y-8">
+        <section className="flex flex-col gap-8">
           <div className="flex items-center gap-3">
             <div className="w-1 h-4 bg-vls-red" />
             <h3 className="font-display text-sm tracking-widest text-vls-white/60 uppercase">KNOWLEDGE ARCHITECTURE</h3>

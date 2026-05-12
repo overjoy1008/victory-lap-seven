@@ -37,6 +37,7 @@ export const Button = ({
         "font-display tracking-tighter uppercase transition-all duration-300 active:scale-95",
         variants[variant],
         sizes[size],
+        props.disabled && "cursor-not-allowed opacity-45 hover:bg-vls-red hover:text-vls-white active:scale-100",
         className
       )}
       {...props}

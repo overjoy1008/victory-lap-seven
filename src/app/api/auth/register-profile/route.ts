@@ -6,13 +6,19 @@ import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
-      idToken?: string;
+      email?: string;
+      password?: string;
       handle?: string;
-      displayName?: string;
+      fullName?: string;
     };
+    const email = body.email?.trim().toLowerCase();
 
-    if (!body.idToken) {
-      return NextResponse.json({ message: "Firebase ID token이 필요합니다." }, { status: 400 });
+    if (!email || !email.includes("@")) {
+      return NextResponse.json({ message: "Enter a valid email address." }, { status: 400 });
+    }
+
+    if (!body.password || body.password.length < 6) {
+      return NextResponse.json({ message: "Password must be at least 6 characters." }, { status: 400 });
     }
 
     const validation = validateHandle(body.handle ?? "");
@@ -21,23 +27,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: validation.message }, { status: 400 });
     }
 
-    const displayName = body.displayName?.trim();
+    const fullName = body.fullName?.trim();
 
-    if (!displayName) {
-      return NextResponse.json({ message: "이름을 입력해주세요." }, { status: 400 });
+    if (!fullName) {
+      return NextResponse.json({ message: "Enter your full name." }, { status: 400 });
     }
 
     const adminAuth = getAdminAuth();
     const adminDb = getAdminDb();
-    const decodedToken = await adminAuth.verifyIdToken(body.idToken);
-    const user = await adminAuth.getUser(decodedToken.uid);
+    const user = await adminAuth.getUserByEmail(email);
 
     if (!user.email) {
-      return NextResponse.json({ message: "사용자 이메일이 없습니다." }, { status: 400 });
+      return NextResponse.json({ message: "User email is missing." }, { status: 400 });
     }
 
     if (!user.emailVerified) {
-      return NextResponse.json({ message: "이메일 인증을 먼저 완료해주세요." }, { status: 403 });
+      return NextResponse.json({ message: "Verify your email first." }, { status: 403 });
     }
 
     const handleRef = adminDb.collection("handles").doc(validation.handle);
@@ -54,10 +59,7 @@ export async function POST(request: Request) {
       }
 
       if (userSnap.exists) {
-        const existingHandle = userSnap.get("handle");
-        if (existingHandle && existingHandle !== validation.handle) {
-          throw new Error("PROFILE_EXISTS");
-        }
+        throw new Error("PROFILE_EXISTS");
       }
 
       transaction.set(handleRef, {
@@ -68,28 +70,25 @@ export async function POST(request: Request) {
 
       transaction.set(userRef, {
         uid: user.uid,
-        displayName,
+        fullName,
         handle: validation.handle,
         email: user.email,
         emailVerified: true,
         tier: "Bronze",
         exp: 0,
         streak: 0,
-        selectedPointerId: "overjoy",
         createdAt: userSnap.exists ? userSnap.get("createdAt") : FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
     });
 
-    if (user.displayName !== displayName) {
-      await adminAuth.updateUser(user.uid, { displayName });
-    }
+    await adminAuth.updateUser(user.uid, { password: body.password });
 
     return NextResponse.json({
       ok: true,
       user: {
         uid: user.uid,
-        displayName,
+        fullName,
         handle: validation.handle,
         email: user.email,
       },
@@ -98,15 +97,15 @@ export async function POST(request: Request) {
     console.error("register-profile error:", error);
 
     if (error instanceof Error && error.message === "HANDLE_TAKEN") {
-      return NextResponse.json({ message: "이미 사용 중인 ID입니다." }, { status: 409 });
+      return NextResponse.json({ message: "This ID is already taken." }, { status: 409 });
     }
 
     if (error instanceof Error && error.message === "PROFILE_EXISTS") {
-      return NextResponse.json({ message: "이미 프로필이 생성된 계정입니다." }, { status: 409 });
+      return NextResponse.json({ message: "This account is already registered." }, { status: 409 });
     }
 
     return NextResponse.json(
-      { message: "프로필 생성에 실패했습니다." },
+      { message: "Failed to create profile." },
       { status: 500 },
     );
   }

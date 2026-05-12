@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("check-id error:", error);
     return NextResponse.json(
-      { available: false, message: "ID 중복 확인에 실패했습니다." },
+      { available: false, message: "Failed to check ID." },
       { status: 500 },
     );
   }

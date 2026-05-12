@@ -1,10 +1,10 @@
 type VerificationEmailOptions = {
-  displayName?: string;
+  fullName?: string;
   link: string;
 };
 
-export function buildVerificationEmailHtml({ displayName, link }: VerificationEmailOptions) {
-  const safeName = displayName?.trim() || "Runner";
+export function buildVerificationEmailHtml({ fullName, link }: VerificationEmailOptions) {
+  const safeName = fullName?.trim() || "Runner";
 
   return `<!doctype html>
 <html lang="ko">
@@ -20,8 +20,8 @@ export function buildVerificationEmailHtml({ displayName, link }: VerificationEm
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;border:1px solid rgba(255,255,255,0.12);background:#1a1a1a;">
             <tr>
               <td style="padding:32px 28px 20px;">
-                <div style="font-size:11px;letter-spacing:0.32em;color:#cc0000;font-weight:700;text-transform:uppercase;">Identity_Init</div>
-                <h1 style="margin:14px 0 0;font-size:42px;line-height:0.9;letter-spacing:-0.05em;color:#ffffff;text-transform:uppercase;font-weight:900;">VERIFY<br />YOUR LAP</h1>
+                <div style="font-size:13px;letter-spacing:-0.03em;color:#cc0000;font-weight:900;text-transform:uppercase;">Victory Lap VII</div>
+                <h1 style="margin:14px 0 0;font-size:42px;line-height:0.9;letter-spacing:-0.05em;color:#ffffff;text-transform:uppercase;font-weight:900;">VERIFY YOUR EMAIL</h1>
               </td>
             </tr>
             <tr>
@@ -44,16 +44,6 @@ export function buildVerificationEmailHtml({ displayName, link }: VerificationEm
                 <a href="${link}" style="display:inline-block;background:#cc0000;color:#ffffff;text-decoration:none;padding:15px 22px;font-size:18px;line-height:1;font-weight:900;letter-spacing:-0.03em;text-transform:uppercase;">
                   CONFIRM EMAIL
                 </a>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:18px 28px;border-top:1px solid rgba(255,255,255,0.1);">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                  <tr>
-                    <td style="font-size:10px;letter-spacing:0.22em;color:rgba(255,255,255,0.28);text-transform:uppercase;">Archive_ID: VLS-AUTH</td>
-                    <td align="right" style="font-size:10px;letter-spacing:0.22em;color:#cc0000;text-transform:uppercase;">Status: Recording</td>
-                  </tr>
-                </table>
               </td>
             </tr>
           </table>

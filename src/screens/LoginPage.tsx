@@ -5,11 +5,13 @@ import { Button } from '../components/ui/Button';
 import { Link, useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { getFirebaseAuth } from '../lib/firebase/client';
+import { Eye, EyeOff } from 'lucide-react';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
   const [identifier, setIdentifier] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(false);
 
@@ -20,6 +22,24 @@ export const LoginPage = () => {
     } catch {
       return fallback;
     }
+  };
+
+  const getLoginErrorMessage = (err: unknown) => {
+    const code = typeof err === 'object' && err && 'code' in err ? String(err.code) : '';
+
+    if (
+      code === 'auth/invalid-credential' ||
+      code === 'auth/user-not-found' ||
+      code === 'auth/wrong-password'
+    ) {
+      return 'No account found with that login information.';
+    }
+
+    if (code === 'auth/too-many-requests') {
+      return 'Too many attempts. Try again later.';
+    }
+
+    return err instanceof Error ? err.message : 'Failed to log in.';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -36,7 +56,7 @@ export const LoginPage = () => {
       });
 
       if (!response.ok) {
-        throw new Error(await readErrorMessage(response, '로그인 정보를 확인하지 못했습니다.'));
+        throw new Error(await readErrorMessage(response, 'Could not verify login credentials.'));
       }
 
       const data = await response.json();
@@ -45,12 +65,12 @@ export const LoginPage = () => {
 
       if (!credential.user.emailVerified) {
         await signOut(firebaseAuth);
-        throw new Error('이메일 인증을 먼저 완료해주세요.');
+        throw new Error('Verify your email first.');
       }
 
       navigate('/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '로그인에 실패했습니다.');
+      setError(getLoginErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -58,7 +78,7 @@ export const LoginPage = () => {
 
   return (
     <AuthLayout title="LOGIN" subtitle="SESSION_ACCESS">
-      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-5">
         <Input 
           label="ID / Email Address" 
           type="text" 
@@ -69,17 +89,27 @@ export const LoginPage = () => {
         />
         <Input 
           label="Password" 
-          type="password" 
+          type={showPassword ? 'text' : 'password'}
           placeholder="Enter your password" 
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          rightElement={
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="text-vls-white/45 transition-colors hover:text-vls-red"
+              onClick={() => setShowPassword((current) => !current)}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          }
           required 
         />
         {error && (
-          <p className="font-kr text-[11px] leading-relaxed text-vls-red">{error}</p>
+          <p className="font-mono text-[11px] leading-relaxed text-vls-red">{error}</p>
         )}
         
-        <div className="pt-1 sm:pt-2">
+        <div>
           <Button className="w-full" size="md" disabled={loading}>
             {loading ? 'ACCESSING...' : 'START SESSION'}
           </Button>
@@ -88,9 +118,9 @@ export const LoginPage = () => {
         <div className="text-center">
           <Link 
             to="/register" 
-            className="font-kr text-xs text-vls-white hover:text-vls-red transition-colors group"
+            className="font-mono text-xs text-vls-white hover:text-vls-red transition-colors group"
           >
-            계정이 없으신가요? <span className="underline underline-offset-4 decoration-vls-white group-hover:decoration-vls-red">회원가입</span>
+            Need an account? <span className="underline underline-offset-4 decoration-vls-white group-hover:decoration-vls-red">Register</span>
           </Link>
         </div>
       </form>

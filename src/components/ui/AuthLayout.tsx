@@ -12,8 +12,8 @@ export const AuthLayout = ({ children, title, subtitle }: AuthLayoutProps) => {
     <div className="min-h-screen bg-vls-black text-vls-white font-sans selection:bg-vls-red selection:text-white flex items-center justify-center p-4 overflow-hidden relative">
       <div className="film-grain" />
       
-      <div className="w-full max-w-[320px] sm:max-w-sm relative z-10 space-y-6 sm:space-y-8">
-        <header className="text-center space-y-1 sm:space-y-2">
+      <div className="flex w-full max-w-[320px] flex-col gap-6 sm:max-w-sm sm:gap-8 relative z-10">
+        <header className="flex flex-col gap-1 text-center sm:gap-2">
           <motion.h1 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -39,19 +39,10 @@ export const AuthLayout = ({ children, title, subtitle }: AuthLayoutProps) => {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.2 }}
-          className="bg-vls-gray border border-vls-white/10 p-5 sm:p-8 space-y-5 sm:space-y-6 shadow-2xl"
+          className="flex flex-col gap-5 bg-vls-gray border border-vls-white/10 p-5 shadow-2xl sm:gap-6 sm:p-8"
         >
           {children}
         </motion.div>
-      </div>
-
-      {/* Decorative Elements */}
-      <div className="fixed top-0 left-0 w-full h-1 bg-vls-red/20 overflow-hidden">
-        <motion.div 
-          animate={{ x: ['-100%', '100%'] }}
-          transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-          className="w-1/3 h-full bg-vls-red shadow-[0_0_10px_#CC0000]"
-        />
       </div>
     </div>
   );

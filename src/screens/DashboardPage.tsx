@@ -16,6 +16,7 @@ import { AssignmentsSection } from './sections/AssignmentsSection';
 import { NewsSection } from './sections/NewsSection';
 import { PointerSection } from './sections/PointerSection';
 import { RecruitSection } from './sections/RecruitSection';
+import { useAuth } from '../lib/auth/AuthContext';
 
 const DashboardCard = ({ 
   title, 
@@ -80,6 +81,7 @@ const STREAK_LABEL_COLUMN_WIDTH = '1.25rem';
 
 
 export const DashboardPage = () => {
+  const { profile } = useAuth();
   const [profileImage, setProfileImage] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [selectedCategory, setSelectedCategory] = React.useState("All");
@@ -227,6 +229,12 @@ export const DashboardPage = () => {
 
     return labels;
   }, []);
+  const displayHandle = profile?.handle || profile?.fullName || 'Runner';
+  const displayTier = profile?.tier || 'Bronze';
+  const displayExp = profile?.exp ?? 0;
+  const displayStreak = profile?.streak ?? 0;
+  const tierLabel = displayTier.toUpperCase();
+  const expProgress = Math.min(100, Math.max(0, (displayExp / 1000) * 100));
 
   return (
     <div className="min-h-screen bg-vls-black text-vls-white font-sans selection:bg-vls-red selection:text-white p-6 relative overflow-x-hidden">
@@ -240,7 +248,7 @@ export const DashboardPage = () => {
         <div className="flex items-center gap-4">
           <div className="h-px w-8 bg-vls-white/20" />
           <span className="font-display text-xs text-vls-red italic tracking-[0.2em] uppercase">
-            OVERJOY'S DASHBOARD
+            {displayHandle}'S DASHBOARD
           </span>
           <div className="h-px w-8 bg-vls-white/20" />
         </div>
@@ -270,7 +278,7 @@ export const DashboardPage = () => {
                   </div>
                 </div>
                 <div>
-                  <div className="font-display text-2xl tracking-tighter text-[#FF7F50]">BRONZE</div>
+                  <div className="font-display text-2xl tracking-tighter text-[#FF7F50]">{tierLabel}</div>
                   <div className="font-mono text-[10px] text-vls-red tracking-widest uppercase">LAP 1</div>
                 </div>
               </div>
@@ -278,12 +286,12 @@ export const DashboardPage = () => {
                 <div className="flex flex-col gap-1">
                   <div className="flex justify-between font-mono text-xs text-vls-white/60 uppercase">
                     <span>Experience Points</span>
-                    <span>0 / 1,000</span>
+                    <span>{displayExp.toLocaleString()} / 1,000</span>
                   </div>
                   <div className="h-1 bg-vls-white/5 w-full overflow-hidden">
                     <motion.div 
                       initial={{ width: 0 }}
-                      animate={{ width: '0%' }}
+                      animate={{ width: `${expProgress}%` }}
                       className="h-full bg-vls-red"
                     />
                   </div>
@@ -307,7 +315,7 @@ export const DashboardPage = () => {
         <DashboardCard title="STREAK" icon={Zap} titleStyle="heavy">
           <div className="flex flex-col gap-6">
             <div className="flex items-baseline gap-2">
-              <span className="font-display text-4xl tracking-tighter text-vls-red">21</span>
+              <span className="font-display text-4xl tracking-tighter text-vls-red">{displayStreak}</span>
               <span className="font-display text-lg tracking-tighter">DAYS</span>
             </div>
             

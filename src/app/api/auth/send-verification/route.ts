@@ -1,25 +1,50 @@
 import { NextResponse } from "next/server";
 import { buildVerificationEmailHtml } from "@/lib/email/verificationEmail";
 import { sendMail } from "@/lib/email/mailer";
-import { getAdminAuth } from "@/lib/firebase/admin";
+import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
+
+function isFirebaseUserNotFound(error: unknown) {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      String(error.code) === "auth/user-not-found"
+  );
+}
 
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
-      idToken?: string;
-      displayName?: string;
+      email?: string;
+      fullName?: string;
     };
+    const email = body.email?.trim().toLowerCase();
 
-    if (!body.idToken) {
-      return NextResponse.json({ message: "Firebase ID token이 필요합니다." }, { status: 400 });
+    if (!email || !email.includes("@")) {
+      return NextResponse.json({ message: "Enter a valid email address." }, { status: 400 });
     }
 
     const adminAuth = getAdminAuth();
-    const decodedToken = await adminAuth.verifyIdToken(body.idToken);
-    const user = await adminAuth.getUser(decodedToken.uid);
+    const adminDb = getAdminDb();
+    let user;
 
-    if (!user.email) {
-      return NextResponse.json({ message: "인증 메일을 보낼 이메일이 없습니다." }, { status: 400 });
+    try {
+      user = await adminAuth.getUserByEmail(email);
+    } catch (error) {
+      if (!isFirebaseUserNotFound(error)) {
+        throw error;
+      }
+
+      user = await adminAuth.createUser({
+        email,
+        emailVerified: false,
+      });
+    }
+
+    const existingProfile = await adminDb.collection("users").doc(user.uid).get();
+
+    if (existingProfile.exists) {
+      return NextResponse.json({ message: "This email is already taken." }, { status: 409 });
     }
 
     if (user.emailVerified) {
@@ -27,8 +52,8 @@ export async function POST(request: Request) {
     }
 
     const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const link = await adminAuth.generateEmailVerificationLink(user.email, {
-      url: `${appUrl}/login?verified=1`,
+    const link = await adminAuth.generateEmailVerificationLink(email, {
+      url: `${appUrl}/auth/verified`,
       handleCodeInApp: false,
     });
 
@@ -36,7 +61,7 @@ export async function POST(request: Request) {
       to: user.email,
       subject: "[Victory Lap VII] Verify Your Lap",
       html: buildVerificationEmailHtml({
-        displayName: body.displayName || user.displayName || undefined,
+        fullName: body.fullName || undefined,
         link,
       }),
     });
@@ -45,7 +70,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("send-verification error:", error);
     return NextResponse.json(
-      { message: "이메일 인증 발송에 실패했습니다." },
+      { message: "Failed to send verification email." },
       { status: 500 },
     );
   }

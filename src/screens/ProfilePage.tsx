@@ -1,9 +1,11 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Camera, Shield, Award, BookOpen, User } from 'lucide-react';
 import { BackToDashboardLink } from '../components/ui/BackToDashboardLink';
+import { Button } from '../components/ui/Button';
 import { cn } from '../lib/utils';
+import { useAuth } from '../lib/auth/AuthContext';
 
 const RANK_DATA = [
   { name: 'BRONZE', color: '#FF7F50', threshold: '0 - 1,000 EXP' },
@@ -23,10 +25,16 @@ const COURSE_HISTORY = [
 ];
 
 export const ProfilePage = () => {
-  const [name, setName] = React.useState('OVERJOY');
+  const { logout, profile } = useAuth();
+  const navigate = useNavigate();
+  const [name, setName] = React.useState(profile?.fullName || 'Runner');
   const [profileImage, setProfileImage] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const currentRank = 'BRONZE';
+  const currentRank = (profile?.tier || 'Bronze').toUpperCase();
+
+  React.useEffect(() => {
+    setName(profile?.fullName || 'Runner');
+  }, [profile?.fullName]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -39,6 +47,11 @@ export const ProfilePage = () => {
     }
   };
 
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <div className="min-h-screen bg-vls-black text-vls-white font-sans selection:bg-vls-red selection:text-white p-6 sm:p-12">
       <div className="film-grain" />
@@ -46,6 +59,14 @@ export const ProfilePage = () => {
       <div className="flex flex-col items-center gap-16">
         <nav className="flex w-full max-w-7xl justify-between items-center">
           <BackToDashboardLink />
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleLogout}
+            className="px-4 py-2.5 text-[11px]"
+          >
+            Log Out
+          </Button>
         </nav>
 
         <main className="flex w-full max-w-5xl flex-col gap-20">
@@ -76,7 +97,7 @@ export const ProfilePage = () => {
 
           <div className="md:col-span-2 flex flex-col gap-8">
             <div className="flex flex-col gap-4">
-              <label className="font-mono text-xs text-vls-white/70 uppercase tracking-widest">Display Name</label>
+              <label className="font-mono text-xs text-vls-white/70 uppercase tracking-widest">Full Name</label>
               <input 
                 type="text" 
                 value={name}

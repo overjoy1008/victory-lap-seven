@@ -11,7 +11,7 @@ export function validateHandle(handle: string) {
     return {
       ok: false,
       handle: normalizedHandle,
-      message: "ID는 영문, 숫자, 밑줄만 사용해 3-20자로 입력해주세요.",
+      message: "ID must be 3-20 characters and use only letters, numbers, or underscores.",
     };
   }
 

@@ -5,6 +5,7 @@ import { KnowledgeTreeGroup, type KnowledgeTreeNode } from '../../components/ui/
 import { containsHangul } from '../../lib/containsHangul';
 import { similarPointerProfiles } from '../../lib/pointerProfiles';
 import { cn } from '../../lib/utils';
+import { useAuth } from '../../lib/auth/AuthContext';
 
 type PointerSectionProps = {
   pointerNodes: KnowledgeTreeNode[];
@@ -14,8 +15,12 @@ type PointerSectionProps = {
 export const PointerSection = ({
   pointerNodes,
   preventNativeDrag,
-}: PointerSectionProps) => (
-  <section className="flex w-full flex-col gap-12 pb-16">
+}: PointerSectionProps) => {
+  const { profile } = useAuth();
+  const pointerId = profile?.handle || profile?.uid || "";
+
+  return (
+    <section className="flex w-full flex-col gap-12 pb-16">
     <div className="flex items-baseline gap-4">
       <h2 className="heavy-header text-4xl sm:text-6xl text-vls-white tracking-tighter">*POINTER</h2>
       <div className="h-px flex-1 bg-vls-white/10" />
@@ -23,7 +28,7 @@ export const PointerSection = ({
 
     {/* Core Objective */}
     <div className="flex justify-start">
-      <Link to="/pointer/overjoy">
+      <Link to={`/pointer/${pointerId}`}>
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -84,12 +89,13 @@ export const PointerSection = ({
                     "font-display text-xs text-vls-white tracking-tight",
                     containsHangul(user.name) && "display-ko-fallback"
                   )}>{user.name}</div>
-                  <div className="font-kr text-xs text-vls-white/60">{user.goal}</div>
+                  <div className="font-mono text-xs text-vls-white/60">{user.goal}</div>
                 </div>
               </div>
             </Link>
           ))}
       </EmblaRail>
     </div>
-  </section>
-);
+    </section>
+  );
+};
