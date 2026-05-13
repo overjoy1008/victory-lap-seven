@@ -7,6 +7,7 @@ export type UserProfile = {
   fullName: string;
   handle: string;
   email: string;
+  photoURL: string;
   tier: string;
   exp: number;
   streak: number;
@@ -23,6 +24,7 @@ type AuthContextValue = {
   profile: UserProfile | null;
   loading: boolean;
   refreshProfile: () => Promise<UserProfile | null>;
+  updateProfile: (patch: Partial<UserProfile>) => void;
   logout: () => Promise<void>;
 };
 
@@ -113,6 +115,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return fetchProfile(user, true);
   }, [fetchProfile, user]);
 
+  const updateProfile = React.useCallback((patch: Partial<UserProfile>) => {
+    setProfile((currentProfile) => {
+      if (!currentProfile) {
+        return currentProfile;
+      }
+
+      const nextProfile = { ...currentProfile, ...patch };
+      writeCachedProfile(nextProfile);
+      return nextProfile;
+    });
+  }, []);
+
   const logout = React.useCallback(async () => {
     await signOut(getFirebaseAuth());
     clearCachedProfile();
@@ -143,8 +157,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchProfile]);
 
   const value = React.useMemo(
-    () => ({ user, profile, loading, refreshProfile, logout }),
-    [loading, logout, profile, refreshProfile, user],
+    () => ({ user, profile, loading, refreshProfile, updateProfile, logout }),
+    [loading, logout, profile, refreshProfile, updateProfile, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

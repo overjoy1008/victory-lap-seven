@@ -73,6 +73,7 @@ export async function POST(request: Request) {
         fullName,
         handle: validation.handle,
         email: user.email,
+        photoURL: "",
         emailVerified: true,
         tier: "Bronze",
         exp: 0,

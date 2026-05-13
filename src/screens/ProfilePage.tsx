@@ -1,11 +1,12 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { Camera, Shield, Award, BookOpen, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Camera, Shield, User } from 'lucide-react';
 import { BackToDashboardLink } from '../components/ui/BackToDashboardLink';
 import { Button } from '../components/ui/Button';
 import { cn } from '../lib/utils';
 import { useAuth } from '../lib/auth/AuthContext';
+import { getFirebaseStorage, getFirebaseAuth } from '../lib/firebase/client';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 
 const RANK_DATA = [
   { name: 'BRONZE', color: '#FF7F50', threshold: '0 - 1,000 EXP' },
@@ -25,25 +26,82 @@ const COURSE_HISTORY = [
 ];
 
 export const ProfilePage = () => {
-  const { logout, profile } = useAuth();
+  const { logout, profile, updateProfile } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = React.useState(profile?.fullName || 'Runner');
-  const [profileImage, setProfileImage] = React.useState<string | null>(null);
+  const [profileImage, setProfileImage] = React.useState(profile?.photoURL || '');
+  const [uploadStatus, setUploadStatus] = React.useState('');
+  const [isUploading, setIsUploading] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const currentRank = (profile?.tier || 'Bronze').toUpperCase();
 
   React.useEffect(() => {
     setName(profile?.fullName || 'Runner');
-  }, [profile?.fullName]);
+    setProfileImage(profile?.photoURL || '');
+  }, [profile?.fullName, profile?.photoURL]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+
+    if (!file || !profile) {
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      setUploadStatus('Please choose an image file.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadStatus('Profile image must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadStatus('Uploading image...');
+
+    try {
+      const auth = getFirebaseAuth();
+      const currentUser = auth.currentUser;
+
+      if (!currentUser) {
+        throw new Error('Login required.');
+      }
+
+      const storage = getFirebaseStorage();
+      const imageRef = ref(storage, `users/${profile.uid}/profile-image`);
+
+      await uploadBytes(imageRef, file, {
+        contentType: file.type,
+        cacheControl: 'no-store',
+      });
+
+      const photoURL = await getDownloadURL(imageRef);
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch('/api/auth/profile-photo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ photoURL }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.message || 'Failed to update profile image.');
+      }
+
+      setProfileImage(photoURL);
+      updateProfile({ photoURL });
+      setUploadStatus('Profile image updated.');
+    } catch (error) {
+      setUploadStatus(error instanceof Error ? error.message : 'Failed to upload profile image.');
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -83,16 +141,28 @@ export const ProfilePage = () => {
                     <User size={48} className="text-vls-white/20 group-hover:text-vls-red transition-colors" />
                   )}
                 </div>
-                <button 
+                <button
+                  type="button"
+                  disabled={isUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute inset-0 bg-vls-red/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity gap-2"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-vls-red/60 opacity-0 transition-opacity group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-100"
                 >
                   <Camera size={24} className="text-white" />
-                  <span className="font-mono text-[8px] text-white/90 uppercase tracking-widest">Update Image</span>
+                  <span className="font-mono text-[8px] text-white/90 uppercase tracking-widest">
+                    {isUploading ? 'Uploading...' : 'Update Image'}
+                  </span>
                 </button>
                 <input type="file" ref={fileInputRef} onChange={handleImageUpload} className="hidden" accept="image/*" />
               </div>
             </div>
+            {uploadStatus && (
+              <p className={cn(
+                'font-mono text-[11px]',
+                uploadStatus === 'Profile image updated.' ? 'text-vls-white/60' : 'text-vls-red',
+              )}>
+                {uploadStatus}
+              </p>
+            )}
           </div>
 
           <div className="md:col-span-2 flex flex-col gap-8">

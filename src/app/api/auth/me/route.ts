@@ -26,6 +26,7 @@ export async function GET(request: Request) {
         fullName: data.fullName || "Runner",
         handle: data.handle || "",
         email: data.email || "",
+        photoURL: data.photoURL || "",
         tier: data.tier || "Bronze",
         exp: data.exp || 0,
         streak: data.streak || 0,

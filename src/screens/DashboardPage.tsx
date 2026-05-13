@@ -82,8 +82,6 @@ const STREAK_LABEL_COLUMN_WIDTH = '1.25rem';
 
 export const DashboardPage = () => {
   const { profile } = useAuth();
-  const [profileImage, setProfileImage] = React.useState<string | null>(null);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [selectedCategory, setSelectedCategory] = React.useState("All");
   const [news, setNews] = React.useState<any[]>([]);
   const [selectedRecruitCategory, setSelectedRecruitCategory] = React.useState("All");
@@ -176,17 +174,6 @@ export const DashboardPage = () => {
     fetchAssignments();
   }, [selectedAssignmentCategory]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const preventNativeDrag = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
   };
@@ -268,8 +255,8 @@ export const DashboardPage = () => {
                 <div 
                   className="w-16 h-16 bg-vls-white/5 border border-vls-white/10 flex items-center justify-center cursor-pointer group/avatar relative overflow-hidden"
                 >
-                  {profileImage ? (
-                    <img src={profileImage} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  {profile?.photoURL ? (
+                    <img src={profile.photoURL} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                   ) : (
                     <User size={32} className="text-vls-white/20 group-hover/avatar:text-vls-red transition-colors" />
                   )}
